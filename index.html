@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project &amp; Task Tracker – Tanav Seth</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-badge">MERN</span>
+        <h1>Project &amp; Task Tracker</h1>
+      </div>
+      <p class="tagline">Full-Stack Application with React &amp; Express Architecture</p>
+    </div>
+  </header>
+
+  <div id="root"></div>
+
+  <footer class="app-footer">
+    <p>&copy; 2026 Tanav Seth &bull; Web Design Lab Experiment 12 &bull; JSS University, Noida</p>
+  </footer>
+
+  <!-- React Application Logic -->
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const initialTasks = [
+      { id: 1, title: "Configure MongoDB Atlas cluster and connection URI", category: "Database", priority: "High", completed: true },
+      { id: 2, title: "Build Express API routes for task CRUD operations", category: "Backend", priority: "High", completed: true },
+      { id: 3, title: "Implement React state hooks and filter buttons", category: "Frontend", priority: "Medium", completed: false },
+      { id: 4, title: "Deploy production build to cloud hosting environment", category: "DevOps", priority: "Low", completed: false }
+    ];
+
+    function TaskTrackerApp() {
+      const [tasks, setTasks] = useState(() => {
+        const saved = localStorage.getItem("tanav_mern_tasks");
+        return saved ? JSON.parse(saved) : initialTasks;
+      });
+
+      const [newTitle, setNewTitle] = useState("");
+      const [newCategory, setNewCategory] = useState("Frontend");
+      const [newPriority, setNewPriority] = useState("Medium");
+      const [filter, setFilter] = useState("all");
+
+      useEffect(() => {
+        localStorage.setItem("tanav_mern_tasks", JSON.stringify(tasks));
+      }, [tasks]);
+
+      const addTask = (e) => {
+        e.preventDefault();
+        if (!newTitle.trim()) return;
+
+        const newTask = {
+          id: Date.now(),
+          title: newTitle.trim(),
+          category: newCategory,
+          priority: newPriority,
+          completed: false
+        };
+
+        setTasks([newTask, ...tasks]);
+        setNewTitle("");
+      };
+
+      const toggleComplete = (id) => {
+        setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+      };
+
+      const deleteTask = (id) => {
+        setTasks(tasks.filter(t => t.id !== id));
+      };
+
+      const filteredTasks = tasks.filter(t => {
+        if (filter === "active") return !t.completed;
+        if (filter === "completed") return t.completed;
+        return true;
+      });
+
+      const totalCount = tasks.length;
+      const completedCount = tasks.filter(t => t.completed).length;
+      const activeCount = totalCount - completedCount;
+
+      return (
+        <main className="container">
+          {/* Stats Bar */}
+          <div className="stats-bar">
+            <div className="stat-card">
+              <span className="stat-num">{totalCount}</span>
+              <span className="stat-label">Total Tasks</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-num active-color">{activeCount}</span>
+              <span className="stat-label">Pending</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-num completed-color">{completedCount}</span>
+              <span className="stat-label">Completed</span>
+            </div>
+          </div>
+
+          {/* Add Task Form */}
+          <div className="card form-card">
+            <h2>Add Project Task</h2>
+            <form onSubmit={addTask} className="task-form">
+              <div className="input-group">
+                <input
+                  type="text"
+                  placeholder="Enter task description (e.g. Set up JWT middleware)"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-row">
+                <select value={newCategory} onChange={(e) => setNewCategory(e.target.value)}>
+                  <option value="Frontend">Frontend (React)</option>
+                  <option value="Backend">Backend (Express)</option>
+                  <option value="Database">Database (MongoDB)</option>
+                  <option value="DevOps">DevOps (Cloud)</option>
+                </select>
+
+                <select value={newPriority} onChange={(e) => setNewPriority(e.target.value)}>
+                  <option value="High">High Priority</option>
+                  <option value="Medium">Medium Priority</option>
+                  <option value="Low">Low Priority</option>
+                </select>
+
+                <button type="submit" className="btn btn-add">+ Add Task</button>
+              </div>
+            </form>
+          </div>
+
+          {/* Task List */}
+          <div className="card list-card">
+            <div className="list-header">
+              <h2>Project Tasks</h2>
+              <div className="filter-group">
+                <button
+                  className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
+                  onClick={() => setFilter('all')}
+                >All ({totalCount})</button>
+                <button
+                  className={`filter-btn ${filter === 'active' ? 'active' : ''}`}
+                  onClick={() => setFilter('active')}
+                >Active ({activeCount})</button>
+                <button
+                  className={`filter-btn ${filter === 'completed' ? 'active' : ''}`}
+                  onClick={() => setFilter('completed')}
+                >Completed ({completedCount})</button>
+              </div>
+            </div>
+
+            {filteredTasks.length === 0 ? (
+              <p className="empty-notice">No tasks found for this view.</p>
+            ) : (
+              <div className="task-items">
+                {filteredTasks.map(task => (
+                  <div key={task.id} className={`task-item ${task.completed ? 'is-complete' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={task.completed}
+                      onChange={() => toggleComplete(task.id)}
+                      className="task-check"
+                    />
+                    <div className="task-info">
+                      <span className="task-title">{task.title}</span>
+                      <div className="task-badges">
+                        <span className={`badge cat-${task.category.toLowerCase()}`}>{task.category}</span>
+                        <span className={`badge pri-${task.priority.toLowerCase()}`}>{task.priority}</span>
+                      </div>
+                    </div>
+                    <button onClick={() => deleteTask(task.id)} className="btn-del" title="Delete">&times;</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Student Profile Card */}
+          <div className="card profile-card">
+            <h3>Student Details</h3>
+            <div className="details-grid">
+              <div><strong>Name:</strong> Tanav Seth</div>
+              <div><strong>Subject:</strong> Web Design Lab (JCS308)</div>
+              <div><strong>College:</strong> JSS University, Noida</div>
+              <div><strong>Experiment:</strong> Experiment 12 &ndash; MERN Application</div>
+            </div>
+          </div>
+        </main>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<TaskTrackerApp />);
+  </script>
+</body>
+</html>
